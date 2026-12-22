@@ -106,6 +106,13 @@ a { color: var(--accent); }
   color: var(--muted); font-size: 14px; background: rgba(127, 127, 127, 0.06);
 }
 .excerpt span { font-weight: 600; }
+.excerpt.passage p { margin: 6px 0 0; white-space: pre-wrap; color: var(--text); }
+.excerpt.passage pre {
+  margin: 8px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--code-bg); color: var(--text);
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.5; overflow-x: auto; white-space: pre;
+}
+/* Ao reler a explicação, o código fica visível no topo enquanto você rola. */
+.excerpt.passage:has(pre) { position: sticky; top: 0; z-index: 2; background: var(--bg); max-height: 40vh; overflow: auto; }
 
 .content { font-size: 15px; line-height: 1.55; }
 .content h2, .content h3, .content h4 { font-weight: 600; line-height: 1.3; margin: 1.6em 0 0.5em; }

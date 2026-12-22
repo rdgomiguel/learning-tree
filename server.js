@@ -57,7 +57,7 @@ Acesso à web:
 const NO_WEB_RULES = `
 - Não use links externos.`;
 
-function buildPrompt({ question, path: trail = [], excerpt = "", passage = "" }) {
+function buildPrompt({ question, path: trail = [], excerpt = "", passage = "", passageIsCode = false }) {
   if (!trail.length) {
     return `Explique o seguinte assunto:\n\n${question}`;
   }
@@ -65,9 +65,13 @@ function buildPrompt({ question, path: trail = [], excerpt = "", passage = "" })
   if (passage) {
     return [
       `Estou estudando em profundidade. Caminho até aqui (do tema raiz à página atual):\n${route}`,
-      `Não entendi este trecho da página atual:\n"""\n${passage}\n"""`,
+      passageIsCode
+        ? `Não entendi este código da página atual:\n\`\`\`\n${passage}\n\`\`\``
+        : `Não entendi este trecho da página atual:\n"""\n${passage}\n"""`,
       excerpt ? `Ele faz parte deste parágrafo:\n"""\n${excerpt}\n"""` : "",
-      `Reexplique o trecho em termos mais simples, frase por frase se ajudar, com um exemplo concreto. Assuma que eu não conheço os termos técnicos dele. Não use o título "Trecho" nem repita o trecho inteiro.`,
+      passageIsCode
+        ? `Explique o código parte por parte, em termos simples, citando cada linha em \`código\` quando falar dela. Assuma que eu não conheço a linguagem nem os termos técnicos. O código já aparece na tela, então não o repita inteiro.`
+        : `Reexplique o trecho em termos mais simples, frase por frase se ajudar, com um exemplo concreto. Assuma que eu não conheço os termos técnicos dele. Não use o título "Trecho" nem repita o trecho inteiro.`,
     ]
       .filter(Boolean)
       .join("\n\n");

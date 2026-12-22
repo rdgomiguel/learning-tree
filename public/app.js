@@ -38,8 +38,8 @@ const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,
 const findChild = (parent, title) => parent.children.map(node).find((c) => c && norm(c.title) === norm(title));
 
 // ---------- Criação de páginas e chamada ao Claude ----------
-function createNode({ parentId = null, title, excerpt = "", passage = "" }) {
-  const n = { id: uid(), parentId, title, excerpt, passage, markdown: "", status: "loading", children: [], scrollY: 0, createdAt: Date.now() };
+function createNode({ parentId = null, title, excerpt = "", passage = "", passageIsCode = false }) {
+  const n = { id: uid(), parentId, title, excerpt, passage, passageIsCode, markdown: "", status: "loading", children: [], scrollY: 0, createdAt: Date.now() };
   state.nodes[n.id] = n;
   if (parentId) node(parentId).children.push(n.id);
   else state.roots.unshift(n.id);
@@ -57,7 +57,7 @@ async function generate(id) {
   refresh(id);
 
   const trail = ancestors(id).map((a) => a.title);
-  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, passage: n.passage || "", model: state.model, web: state.web !== false };
+  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, passage: n.passage || "", passageIsCode: !!n.passageIsCode, model: state.model, web: state.web !== false };
 
   try {
     const res = await fetch("/api/ask", {
@@ -195,7 +195,7 @@ function pageHtml(n) {
       <nav class="crumbs">${crumbs}</nav>
       ${parent ? `<a class="back" href="#/n/${parent.id}">← Voltar para “${escapeHtml(parent.title)}”</a>` : ""}
       <h1>${escapeHtml(n.title)}</h1>
-      ${n.passage ? `<blockquote class="excerpt"><span>Trecho selecionado:</span> ${escapeHtml(n.passage)}</blockquote>` : n.excerpt ? `<blockquote class="excerpt"><span>Você travou aqui:</span> ${escapeHtml(n.excerpt)}</blockquote>` : ""}
+      ${n.passage ? `<div class="excerpt passage"><span>${n.passageIsCode ? "Código selecionado" : "Trecho selecionado"}:</span>${n.passageIsCode ? `<pre><code>${escapeHtml(n.passage)}</code></pre>` : `<p>${escapeHtml(n.passage)}</p>`}</div>` : n.excerpt ? `<blockquote class="excerpt"><span>Você travou aqui:</span> ${escapeHtml(n.excerpt)}</blockquote>` : ""}
       <div class="content" id="content">${body}</div>
       ${n.status === "error" ? `<div class="error">⚠️ ${escapeHtml(n.error || "Erro")} <button class="link-btn" data-retry>Tentar de novo</button></div>` : ""}
       ${n.status === "done" ? `
@@ -251,14 +251,24 @@ treeEl.addEventListener("click", (e) => {
 const PASSAGE_MIN = 90;
 const SELECTION_MAX = 3000;
 
-function drillPassage(text, excerpt) {
+function drillPassage(raw, excerpt, isCode) {
   const parent = node(currentId);
   if (!parent) return;
-  const passage = text.slice(0, SELECTION_MAX);
-  const short = passage.length > 70 ? passage.slice(0, 70).replace(/\s+\S*$/, "") + "…" : passage;
-  const title = `Trecho: “${short}”`;
+  // Mantém as quebras de linha: em código elas fazem parte do significado.
+  const passage = raw.slice(0, SELECTION_MAX);
+  const flat = passage.replace(/\s+/g, " ").trim();
+  const short = flat.length > 70 ? flat.slice(0, 70).replace(/\s+\S*$/, "") + "…" : flat;
+  const title = isCode ? `Código: “${short}”` : `Trecho: “${short}”`;
   const existing = parent.children.map(node).find((c) => c && c.passage === passage);
-  go((existing || createNode({ parentId: parent.id, title, excerpt: excerpt === passage ? "" : excerpt, passage })).id);
+  const n = existing || createNode({ parentId: parent.id, title, excerpt: isCode || excerpt === flat ? "" : excerpt, passage, passageIsCode: isCode });
+  go(n.id);
+}
+
+// A seleção está dentro de (ou contém) um bloco de código?
+function selectionTouchesCode(range, content) {
+  const anc = range.commonAncestorContainer;
+  const el = anc.nodeType === 1 ? anc : anc.parentElement;
+  return !!el.closest("pre") || [...content.querySelectorAll("pre")].some((pre) => range.intersectsNode(pre));
 }
 
 function drill(title, excerpt) {
@@ -337,13 +347,15 @@ function hideDrill() { drillBtn.hidden = true; selected = null; }
 document.addEventListener("selectionchange", () => {
   const sel = getSelection();
   const content = document.getElementById("content");
-  const text = sel.toString().replace(/\s+/g, " ").trim();
+  const raw = sel.toString().replace(/^\s*\n|\s+$/g, "");
+  const text = raw.replace(/\s+/g, " ").trim();
   if (!content || sel.isCollapsed || !text || text.length > SELECTION_MAX || !content.contains(sel.anchorNode) || node(currentId)?.status === "loading") {
     return hideDrill();
   }
-  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  const range = sel.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
   const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
-  selected = { text, excerpt: excerptOf(anchorEl) };
+  selected = { text, raw, isCode: selectionTouchesCode(range, content), excerpt: excerptOf(anchorEl) };
   drillBtn.style.top = `${rect.bottom + 8}px`;
   drillBtn.style.left = `${Math.max(8, Math.min(rect.left + rect.width / 2 - 60, innerWidth - 140))}px`;
   drillBtn.hidden = false;
@@ -352,10 +364,10 @@ document.addEventListener("selectionchange", () => {
 drillBtn.addEventListener("mousedown", (e) => e.preventDefault()); // não perder a seleção ao clicar
 drillBtn.addEventListener("click", () => {
   if (!selected) return;
-  const { text, excerpt } = selected;
+  const { text, raw, isCode, excerpt } = selected;
   getSelection().removeAllRanges();
   hideDrill();
-  if (text.length >= PASSAGE_MIN) drillPassage(text, excerpt);
+  if (text.length >= PASSAGE_MIN || (isCode && raw.includes("\n"))) drillPassage(raw, excerpt, isCode);
   else drill(text, excerpt);
 });
 main.addEventListener("scroll", hideDrill, { passive: true });
