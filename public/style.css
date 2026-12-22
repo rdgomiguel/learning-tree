@@ -1,3 +1,12 @@
+@font-face {
+  font-family: "Anthropic Sans"; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: local("Anthropic Sans"), url("/fonts/anthropic-sans.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Anthropic Sans"; font-style: italic; font-weight: 300 800; font-display: swap;
+  src: local("Anthropic Sans Italic"), url("/fonts/anthropic-sans-italic.ttf") format("truetype");
+}
+
 :root {
   --bg: #fbfaf7;
   --side: #f3f1ec;
@@ -9,8 +18,7 @@
   --visited: #7a4fc4;
   --danger: #b3261e;
   --code-bg: #efece5;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --serif: Charter, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: "Anthropic Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -63,7 +71,7 @@ a { color: var(--accent); }
 #main { height: 100vh; overflow: auto; scroll-behavior: auto; }
 #view { max-width: 760px; margin: 0 auto; padding: 40px 28px 120px; }
 
-.home h1 { font-family: var(--serif); font-size: 34px; font-weight: 600; margin: 40px 0 10px; }
+.home h1 { font-size: 32px; font-weight: 500; letter-spacing: -0.01em; margin: 40px 0 10px; }
 .lead { color: var(--muted); line-height: 1.6; }
 .ask { display: flex; gap: 8px; margin: 20px 0 32px; align-items: flex-end; }
 .ask textarea, .ask input {
@@ -89,15 +97,15 @@ a { color: var(--accent); }
 .crumbs a:hover { color: var(--accent); }
 .crumbs .sep { opacity: 0.6; }
 .back { display: inline-block; margin-top: 14px; font-size: 14px; text-decoration: none; }
-.page h1 { font-family: var(--serif); font-size: 32px; line-height: 1.2; margin: 14px 0 16px; }
+.page h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; margin: 14px 0 16px; }
 .excerpt {
   margin: 0 0 20px; padding: 10px 14px; border-left: 3px solid var(--border);
   color: var(--muted); font-size: 14px; background: rgba(127, 127, 127, 0.06);
 }
 .excerpt span { font-weight: 600; }
 
-.content { font-family: var(--serif); font-size: 18px; line-height: 1.7; }
-.content h2, .content h3, .content h4 { font-family: var(--sans); line-height: 1.3; margin: 1.6em 0 0.5em; }
+.content { font-size: 16px; line-height: 1.7; }
+.content h2, .content h3, .content h4 { font-weight: 600; line-height: 1.3; margin: 1.6em 0 0.5em; }
 .content h2 { font-size: 22px; }
 .content h3 { font-size: 18px; }
 .content p, .content ul, .content ol { margin: 0 0 1em; }
@@ -108,13 +116,13 @@ a { color: var(--accent); }
 .content blockquote { margin: 0 0 1em; padding-left: 14px; border-left: 3px solid var(--border); color: var(--muted); }
 .content hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
 .table-wrap { overflow-x: auto; margin: 0 0 1em; }
-.content table { border-collapse: collapse; font-family: var(--sans); font-size: 14px; }
+.content table { border-collapse: collapse; font-size: 14px; }
 .content th, .content td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
 
 /* Conceito clicável: parece um link de dicionário */
 .concept {
   font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer;
-  border-bottom: 1.5px dashed currentColor; line-height: inherit;
+  border-bottom: 1.5px dashed currentColor; line-height: inherit; text-align: inherit;
 }
 .concept:hover { background: var(--accent-bg); }
 .concept.visited { color: var(--visited); border-bottom-style: solid; }

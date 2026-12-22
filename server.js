@@ -14,6 +14,29 @@ const CLAUDE_BIN = process.env.CLAUDE_BIN || "claude";
 const PUBLIC_DIR = path.join(__dirname, "public");
 const MODELS = new Set(["sonnet", "opus", "haiku"]);
 
+// Fontes do Claude: são proprietárias, então não vêm no repositório. Se o app Claude
+// estiver instalado nesta máquina, usamos as fontes dele; senão, a fonte do sistema.
+const FONT_DIRS = [
+  process.env.CLAUDE_FONTS_DIR,
+  "/Applications/Claude.app/Contents/Resources/fonts",
+  path.join(os.homedir(), "Applications/Claude.app/Contents/Resources/fonts"),
+].filter(Boolean);
+const FONT_FILES = {
+  "anthropic-sans.ttf": "AnthropicSans-Romans-Variable-25x258.ttf",
+  "anthropic-sans-italic.ttf": "AnthropicSans-Italics-Variable-25x258.ttf",
+};
+
+function serveFont(name, res) {
+  const file = FONT_FILES[name];
+  const dir = file && FONT_DIRS.find((d) => fs.existsSync(path.join(d, file)));
+  if (!dir) {
+    res.writeHead(404).end();
+    return;
+  }
+  res.writeHead(200, { "Content-Type": "font/ttf", "Cache-Control": "max-age=86400" });
+  fs.createReadStream(path.join(dir, file)).pipe(res);
+}
+
 // Pasta vazia como cwd: nenhum CLAUDE.md ou arquivo de projeto vaza para as respostas.
 const SANDBOX_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "learning-tree-"));
 
@@ -168,6 +191,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.method === "POST" && req.url === "/api/ask") return handleAsk(req, res);
+  if (req.method === "GET" && req.url.startsWith("/fonts/")) return serveFont(req.url.slice(7), res);
   if (req.method === "GET") return serveStatic(req, res);
   res.writeHead(405).end();
 });

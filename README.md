@@ -20,6 +20,7 @@ navegador  ──►  server.js (localhost)  ──►  claude -p  ──►  su
 
 - O servidor só aceita conexões da sua própria máquina (`127.0.0.1`).
 - O Claude roda sem ferramentas, sem MCPs e numa pasta vazia: ele só gera texto.
+- Se o app [Claude](https://claude.ai/download) para Mac estiver instalado, o Learning Tree usa a mesma fonte dele (Anthropic Sans), lida direto do app na sua máquina. As fontes são da Anthropic e não vêm neste repositório. Sem o app, usa a fonte do sistema.
 - Seus estudos ficam salvos no navegador (`localStorage`). Nada vai para nenhum servidor além do próprio Claude.
 
 ## Requisitos
@@ -45,6 +46,7 @@ Abra <http://localhost:4317>.
 | ------------ | -------- | ------------------------------------------- |
 | `PORT`       | `4317`   | Porta do servidor local                     |
 | `CLAUDE_BIN` | `claude` | Caminho do executável do Claude Code        |
+| `CLAUDE_FONTS_DIR` | — | Pasta com as fontes do app Claude, se não estiver em `/Applications` |
 
 Exemplo: `PORT=8080 node server.js`
 
