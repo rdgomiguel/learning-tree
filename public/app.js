@@ -1,14 +1,15 @@
 import { renderMarkdown, escapeHtml } from "./markdown.js";
 
 // ---------- Estado (salvo no localStorage) ----------
-const STORE_KEY = "drill-down:v1";
+const STORE_KEY = "learning-tree:v1";
 const state = load();
 let currentId = null;
 const pending = new Map(); // id -> AbortController das gerações em andamento
 
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    // Lê também a chave antiga, de quando o app se chamava Drill Down.
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem("drill-down:v1"));
     if (s && s.nodes) {
       // Gerações que estavam em andamento quando a página fechou foram perdidas.
       for (const n of Object.values(s.nodes)) {
@@ -126,7 +127,7 @@ function route() {
   renderView();
   const n = node(currentId);
   main.scrollTop = n ? n.scrollY || 0 : 0;
-  document.title = n ? `${n.title} · Drill Down` : "Drill Down";
+  document.title = n ? `${n.title} · Learning Tree` : "Learning Tree";
 }
 window.addEventListener("hashchange", route);
 const go = (id) => (location.hash = id ? `#/n/${id}` : "#/");
@@ -346,17 +347,17 @@ modelSel.addEventListener("change", () => { state.model = modelSel.value; save()
 const setSide = (hidden) => {
   document.body.classList.toggle("side-hidden", hidden);
   document.getElementById("show-side").hidden = !hidden;
-  localStorage.setItem("drill-down:side-hidden", hidden ? "1" : "");
+  localStorage.setItem("learning-tree:side-hidden", hidden ? "1" : "");
 };
 document.getElementById("toggle-side").onclick = () => setSide(true);
 document.getElementById("show-side").onclick = () => setSide(false);
-setSide(!!localStorage.getItem("drill-down:side-hidden"));
+setSide(!!localStorage.getItem("learning-tree:side-hidden"));
 
 document.getElementById("export").onclick = () => {
   const blob = new Blob([JSON.stringify({ nodes: state.nodes, roots: state.roots }, null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), {
     href: URL.createObjectURL(blob),
-    download: `drill-down-${new Date().toISOString().slice(0, 10)}.json`,
+    download: `learning-tree-${new Date().toISOString().slice(0, 10)}.json`,
   });
   a.click();
   URL.revokeObjectURL(a.href);
@@ -367,7 +368,7 @@ document.getElementById("import").onchange = async (e) => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (!data.nodes || !Array.isArray(data.roots)) throw new Error("Arquivo não parece ser um export do Drill Down.");
+    if (!data.nodes || !Array.isArray(data.roots)) throw new Error("Arquivo não parece ser um export do Learning Tree.");
     for (const [id, n] of Object.entries(data.nodes)) {
       if (n.status === "loading") n.status = "error";
       state.nodes[id] = n;

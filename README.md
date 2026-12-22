@@ -1,4 +1,4 @@
-# 🌳 Drill Down
+# 🌳 Learning Tree
 
 Estude qualquer assunto **em árvore**. Você pergunta, o Claude explica. Quando aparecer um conceito que você não domina, clique nele (ou selecione o trecho) e abra uma página só sobre ele. Aprofunde quantas vezes quiser e volte para onde estava lendo.
 
@@ -12,7 +12,7 @@ Estude qualquer assunto **em árvore**. Você pergunta, o Claude explica. Quando
 
 ## Como funciona (sem API key)
 
-O Drill Down não usa a API da Anthropic. Ele roda na sua máquina e chama o [Claude Code](https://claude.com/claude-code) que você já tem instalado e logado, então o uso sai da **sua própria assinatura do Claude**.
+O Learning Tree não usa a API da Anthropic. Ele roda na sua máquina e chama o [Claude Code](https://claude.com/claude-code) que você já tem instalado e logado, então o uso sai da **sua própria assinatura do Claude**.
 
 ```
 navegador  ──►  server.js (localhost)  ──►  claude -p  ──►  sua conta do Claude

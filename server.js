@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drill Down — servidor local que conversa com o Claude usando o login do Claude Code.
+// Learning Tree — servidor local que conversa com o Claude usando o login do Claude Code.
 // Zero dependências: só módulos nativos do Node (>= 18).
 
 const http = require("node:http");
@@ -15,7 +15,7 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const MODELS = new Set(["sonnet", "opus", "haiku"]);
 
 // Pasta vazia como cwd: nenhum CLAUDE.md ou arquivo de projeto vaza para as respostas.
-const SANDBOX_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "drill-down-"));
+const SANDBOX_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "learning-tree-"));
 
 const SYSTEM_PROMPT = `Você é um tutor paciente e didático. O usuário está estudando um assunto navegando em árvore: ele lê uma explicação, e quando encontra um conceito que não domina, abre uma nova página só sobre aquele conceito.
 
@@ -173,7 +173,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`\n  Drill Down rodando em http://${HOST === "127.0.0.1" ? "localhost" : HOST}:${PORT}\n`);
+  console.log(`\n  Learning Tree rodando em http://${HOST === "127.0.0.1" ? "localhost" : HOST}:${PORT}\n`);
 });
 
 process.on("exit", () => fs.rmSync(SANDBOX_DIR, { recursive: true, force: true }));

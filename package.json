@@ -1,9 +1,9 @@
 {
-  "name": "drill-down",
+  "name": "learning-tree",
   "version": "0.1.0",
   "description": "Estude qualquer assunto em árvore: clique nos conceitos que você não entende e se aprofunde, usando o seu próprio login do Claude Code.",
   "main": "server.js",
-  "bin": { "drill-down": "server.js" },
+  "bin": { "learning-tree": "server.js" },
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },
   "license": "MIT"
