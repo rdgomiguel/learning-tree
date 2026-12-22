@@ -38,8 +38,8 @@ const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,
 const findChild = (parent, title) => parent.children.map(node).find((c) => c && norm(c.title) === norm(title));
 
 // ---------- Criação de páginas e chamada ao Claude ----------
-function createNode({ parentId = null, title, excerpt = "" }) {
-  const n = { id: uid(), parentId, title, excerpt, markdown: "", status: "loading", children: [], scrollY: 0, createdAt: Date.now() };
+function createNode({ parentId = null, title, excerpt = "", passage = "" }) {
+  const n = { id: uid(), parentId, title, excerpt, passage, markdown: "", status: "loading", children: [], scrollY: 0, createdAt: Date.now() };
   state.nodes[n.id] = n;
   if (parentId) node(parentId).children.push(n.id);
   else state.roots.unshift(n.id);
@@ -57,7 +57,7 @@ async function generate(id) {
   refresh(id);
 
   const trail = ancestors(id).map((a) => a.title);
-  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, model: state.model, web: state.web !== false };
+  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, passage: n.passage || "", model: state.model, web: state.web !== false };
 
   try {
     const res = await fetch("/api/ask", {
@@ -195,7 +195,7 @@ function pageHtml(n) {
       <nav class="crumbs">${crumbs}</nav>
       ${parent ? `<a class="back" href="#/n/${parent.id}">← Voltar para “${escapeHtml(parent.title)}”</a>` : ""}
       <h1>${escapeHtml(n.title)}</h1>
-      ${n.excerpt ? `<blockquote class="excerpt"><span>Você travou aqui:</span> ${escapeHtml(n.excerpt)}</blockquote>` : ""}
+      ${n.passage ? `<blockquote class="excerpt"><span>Trecho selecionado:</span> ${escapeHtml(n.passage)}</blockquote>` : n.excerpt ? `<blockquote class="excerpt"><span>Você travou aqui:</span> ${escapeHtml(n.excerpt)}</blockquote>` : ""}
       <div class="content" id="content">${body}</div>
       ${n.status === "error" ? `<div class="error">⚠️ ${escapeHtml(n.error || "Erro")} <button class="link-btn" data-retry>Tentar de novo</button></div>` : ""}
       ${n.status === "done" ? `
@@ -247,6 +247,20 @@ treeEl.addEventListener("click", (e) => {
 });
 
 // ---------- Ações da página ----------
+// Seleções longas não são um conceito: viram um "trecho" para explicar em termos simples.
+const PASSAGE_MIN = 90;
+const SELECTION_MAX = 3000;
+
+function drillPassage(text, excerpt) {
+  const parent = node(currentId);
+  if (!parent) return;
+  const passage = text.slice(0, SELECTION_MAX);
+  const short = passage.length > 70 ? passage.slice(0, 70).replace(/\s+\S*$/, "") + "…" : passage;
+  const title = `Trecho: “${short}”`;
+  const existing = parent.children.map(node).find((c) => c && c.passage === passage);
+  go((existing || createNode({ parentId: parent.id, title, excerpt: excerpt === passage ? "" : excerpt, passage })).id);
+}
+
 function drill(title, excerpt) {
   const parent = node(currentId);
   title = title.replace(/\s+/g, " ").trim().replace(/^[\s"“”'([]+|[\s.,;:!?"“”')\]]+$/g, "").slice(0, 160);
@@ -324,7 +338,7 @@ document.addEventListener("selectionchange", () => {
   const sel = getSelection();
   const content = document.getElementById("content");
   const text = sel.toString().replace(/\s+/g, " ").trim();
-  if (!content || sel.isCollapsed || !text || text.length > 160 || !content.contains(sel.anchorNode) || node(currentId)?.status === "loading") {
+  if (!content || sel.isCollapsed || !text || text.length > SELECTION_MAX || !content.contains(sel.anchorNode) || node(currentId)?.status === "loading") {
     return hideDrill();
   }
   const rect = sel.getRangeAt(0).getBoundingClientRect();
@@ -341,7 +355,8 @@ drillBtn.addEventListener("click", () => {
   const { text, excerpt } = selected;
   getSelection().removeAllRanges();
   hideDrill();
-  drill(text, excerpt);
+  if (text.length >= PASSAGE_MIN) drillPassage(text, excerpt);
+  else drill(text, excerpt);
 });
 main.addEventListener("scroll", hideDrill, { passive: true });
 

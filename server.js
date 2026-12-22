@@ -57,11 +57,21 @@ Acesso à web:
 const NO_WEB_RULES = `
 - Não use links externos.`;
 
-function buildPrompt({ question, path: trail = [], excerpt = "" }) {
+function buildPrompt({ question, path: trail = [], excerpt = "", passage = "" }) {
   if (!trail.length) {
     return `Explique o seguinte assunto:\n\n${question}`;
   }
   const route = trail.map((t, i) => `${"  ".repeat(i)}- ${t}`).join("\n");
+  if (passage) {
+    return [
+      `Estou estudando em profundidade. Caminho até aqui (do tema raiz à página atual):\n${route}`,
+      `Não entendi este trecho da página atual:\n"""\n${passage}\n"""`,
+      excerpt ? `Ele faz parte deste parágrafo:\n"""\n${excerpt}\n"""` : "",
+      `Reexplique o trecho em termos mais simples, frase por frase se ajudar, com um exemplo concreto. Assuma que eu não conheço os termos técnicos dele. Não use o título "Trecho" nem repita o trecho inteiro.`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
   return [
     `Estou estudando em profundidade. Caminho até aqui (do tema raiz ao conceito atual):\n${route}`,
     excerpt ? `Eu estava lendo este trecho e travei:\n"""\n${excerpt}\n"""` : "",
