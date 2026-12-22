@@ -33,7 +33,10 @@ html, body { margin: 0; height: 100%; }
 body {
   display: grid; grid-template-columns: 280px minmax(0, 1fr);
   background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
+strong, b { font-weight: 600; }
 body.side-hidden { grid-template-columns: minmax(0, 1fr); }
 body.side-hidden #sidebar { display: none; }
 
@@ -104,11 +107,11 @@ a { color: var(--accent); }
 }
 .excerpt span { font-weight: 600; }
 
-.content { font-size: 16px; line-height: 1.7; }
+.content { font-size: 15px; line-height: 1.55; }
 .content h2, .content h3, .content h4 { font-weight: 600; line-height: 1.3; margin: 1.6em 0 0.5em; }
-.content h2 { font-size: 22px; }
-.content h3 { font-size: 18px; }
-.content p, .content ul, .content ol { margin: 0 0 1em; }
+.content h2 { font-size: 19px; }
+.content h3 { font-size: 16px; }
+.content p, .content ul, .content ol { margin: 0 0 0.85em; }
 .content li { margin: 0.25em 0; }
 .content code { font-family: var(--mono); font-size: 0.85em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
 .content pre { background: var(--code-bg); padding: 14px; border-radius: 8px; overflow: auto; font-size: 14px; line-height: 1.5; }
