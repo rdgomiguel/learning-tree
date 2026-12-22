@@ -3,7 +3,7 @@
 Estude qualquer assunto **em árvore**. Você pergunta, o Claude explica. Quando aparecer um conceito que você não domina, clique nele (ou selecione o trecho) e abra uma página só sobre ele. Aprofunde quantas vezes quiser e volte para onde estava lendo.
 
 - **Conceitos clicáveis:** o Claude destaca os termos que talvez você não conheça.
-- **Selecione qualquer trecho** e clique em **Aprofundar**.
+- **Selecione qualquer trecho** e escolha **Aprofundar** (abre uma página explicando aquilo) ou **Perguntar** (você escreve uma pergunta sobre o trecho). Código selecionado aparece formatado e fica fixo no topo enquanto você lê.
 - **Pergunte livremente** no fim de cada página.
 - **Contexto preservado:** cada página sabe o caminho até ela e o trecho onde você travou, e explica o conceito *naquele* contexto.
 - **Volta exatamente onde parou:** cada página lembra a posição de leitura. Os botões voltar/avançar do navegador funcionam.

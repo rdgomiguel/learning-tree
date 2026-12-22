@@ -161,11 +161,21 @@ a { color: var(--accent); }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; flex: none; }
 
 /* Botão flutuante da seleção */
-#drill-btn {
-  position: fixed; z-index: 10; padding: 6px 12px; border-radius: 8px; border: 0; cursor: pointer;
-  background: var(--text); color: var(--bg); font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+#sel-menu {
+  position: fixed; z-index: 10; border-radius: 10px; background: var(--text); color: var(--bg);
+  font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); overflow: hidden;
 }
-#drill-btn[hidden] { display: none; }
+#sel-menu[hidden], #sel-menu [hidden] { display: none; }
+.sel-actions { display: flex; }
+.sel-actions button { border: 0; background: none; color: inherit; padding: 7px 12px; cursor: pointer; font-size: 13px; }
+.sel-actions button:hover { background: rgba(127, 127, 127, 0.25); }
+.sel-actions button + button { border-left: 1px solid rgba(127, 127, 127, 0.35); }
+#sel-ask-form { width: 420px; max-width: calc(100vw - 16px); padding: 12px; display: grid; gap: 8px; background: var(--side); color: var(--text); border: 1px solid var(--border); border-radius: 10px; }
+#sel-quote { font-size: 12px; color: var(--muted); max-height: 3.6em; overflow: hidden; }
+#sel-ask-input { padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); outline: none; }
+#sel-ask-input:focus { border-color: var(--accent); }
+.sel-ask-row { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+.sel-ask-row .primary { padding: 6px 14px; border-radius: 8px; cursor: pointer; }
 
 @media (max-width: 760px) {
   body { grid-template-columns: minmax(0, 1fr); }

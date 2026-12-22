@@ -36,7 +36,20 @@
     <div id="view"></div>
   </main>
 
-  <button id="drill-btn" hidden>🔍 Aprofundar</button>
+  <div id="sel-menu" hidden>
+    <div class="sel-actions">
+      <button type="button" id="sel-drill">🔍 Aprofundar</button>
+      <button type="button" id="sel-ask">💬 Perguntar</button>
+    </div>
+    <form id="sel-ask-form" hidden>
+      <div id="sel-quote"></div>
+      <input id="sel-ask-input" placeholder="O que você quer saber sobre este trecho?" autocomplete="off">
+      <div class="sel-ask-row">
+        <button type="button" id="sel-cancel" class="link-btn">Cancelar</button>
+        <button type="submit" class="primary">Perguntar</button>
+      </div>
+    </form>
+  </div>
 
   <script type="module" src="/app.js"></script>
 </body>

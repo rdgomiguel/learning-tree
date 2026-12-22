@@ -57,11 +57,24 @@ Acesso à web:
 const NO_WEB_RULES = `
 - Não use links externos.`;
 
-function buildPrompt({ question, path: trail = [], excerpt = "", passage = "", passageIsCode = false }) {
+function buildPrompt({ question, path: trail = [], excerpt = "", passage = "", passageIsCode = false, asked = false }) {
   if (!trail.length) {
     return `Explique o seguinte assunto:\n\n${question}`;
   }
   const route = trail.map((t, i) => `${"  ".repeat(i)}- ${t}`).join("\n");
+  if (passage && asked) {
+    return [
+      `Estou estudando em profundidade. Caminho até aqui (do tema raiz à página atual):\n${route.split("\n").slice(0, -1).join("\n") || route}`,
+      passageIsCode
+        ? `Estou olhando este código da página atual:\n\`\`\`\n${passage}\n\`\`\``
+        : `Estou olhando este trecho da página atual:\n"""\n${passage}\n"""`,
+      excerpt ? `Ele faz parte deste parágrafo:\n"""\n${excerpt}\n"""` : "",
+      `Minha pergunta sobre ele: **${question}**`,
+      `Responda a pergunta diretamente, no contexto do trecho e do caminho acima. Comece pela resposta em 1–2 frases e depois explique o necessário, com exemplo se ajudar. O trecho já aparece na tela, então não o repita inteiro.`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
   if (passage) {
     return [
       `Estou estudando em profundidade. Caminho até aqui (do tema raiz à página atual):\n${route}`,

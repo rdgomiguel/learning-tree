@@ -38,8 +38,8 @@ const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,
 const findChild = (parent, title) => parent.children.map(node).find((c) => c && norm(c.title) === norm(title));
 
 // ---------- Criação de páginas e chamada ao Claude ----------
-function createNode({ parentId = null, title, excerpt = "", passage = "", passageIsCode = false }) {
-  const n = { id: uid(), parentId, title, excerpt, passage, passageIsCode, markdown: "", status: "loading", children: [], scrollY: 0, createdAt: Date.now() };
+function createNode({ parentId = null, title, excerpt = "", passage = "", passageIsCode = false, asked = false }) {
+  const n = { id: uid(), parentId, title, excerpt, passage, passageIsCode, asked, markdown: "", status: "loading", children: [], scrollY: 0, createdAt: Date.now() };
   state.nodes[n.id] = n;
   if (parentId) node(parentId).children.push(n.id);
   else state.roots.unshift(n.id);
@@ -57,7 +57,7 @@ async function generate(id) {
   refresh(id);
 
   const trail = ancestors(id).map((a) => a.title);
-  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, passage: n.passage || "", passageIsCode: !!n.passageIsCode, model: state.model, web: state.web !== false };
+  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, passage: n.passage || "", passageIsCode: !!n.passageIsCode, asked: !!n.asked, model: state.model, web: state.web !== false };
 
   try {
     const res = await fetch("/api/ask", {
@@ -195,7 +195,7 @@ function pageHtml(n) {
       <nav class="crumbs">${crumbs}</nav>
       ${parent ? `<a class="back" href="#/n/${parent.id}">← Voltar para “${escapeHtml(parent.title)}”</a>` : ""}
       <h1>${escapeHtml(n.title)}</h1>
-      ${n.passage ? `<div class="excerpt passage"><span>${n.passageIsCode ? "Código selecionado" : "Trecho selecionado"}:</span>${n.passageIsCode ? `<pre><code>${escapeHtml(n.passage)}</code></pre>` : `<p>${escapeHtml(n.passage)}</p>`}</div>` : n.excerpt ? `<blockquote class="excerpt"><span>Você travou aqui:</span> ${escapeHtml(n.excerpt)}</blockquote>` : ""}
+      ${n.passage ? `<div class="excerpt passage"><span>${n.asked ? (n.passageIsCode ? "Sobre este código" : "Sobre este trecho") : n.passageIsCode ? "Código selecionado" : "Trecho selecionado"}:</span>${n.passageIsCode ? `<pre><code>${escapeHtml(n.passage)}</code></pre>` : `<p>${escapeHtml(n.passage)}</p>`}</div>` : n.excerpt ? `<blockquote class="excerpt"><span>Você travou aqui:</span> ${escapeHtml(n.excerpt)}</blockquote>` : ""}
       <div class="content" id="content">${body}</div>
       ${n.status === "error" ? `<div class="error">⚠️ ${escapeHtml(n.error || "Erro")} <button class="link-btn" data-retry>Tentar de novo</button></div>` : ""}
       ${n.status === "done" ? `
@@ -338,13 +338,29 @@ view.addEventListener("keydown", (e) => {
   }
 });
 
-// ---------- Selecionar texto → botão "Aprofundar" ----------
-const drillBtn = document.getElementById("drill-btn");
+// ---------- Selecionar texto → menu "Aprofundar" / "Perguntar" ----------
+const selMenu = document.getElementById("sel-menu");
+const selActions = selMenu.querySelector(".sel-actions");
+const askForm = document.getElementById("sel-ask-form");
+const askInput = document.getElementById("sel-ask-input");
 let selected = null;
+let asking = false; // com a caixa de pergunta aberta, a seleção some (o foco vai para o campo)
 
-function hideDrill() { drillBtn.hidden = true; selected = null; }
+function hideDrill() {
+  selMenu.hidden = true;
+  askForm.hidden = true;
+  selActions.hidden = false;
+  asking = false;
+  selected = null;
+}
+
+function placeMenu(rect, width) {
+  selMenu.style.top = `${Math.min(rect.bottom + 8, innerHeight - 60)}px`;
+  selMenu.style.left = `${Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, innerWidth - width - 8))}px`;
+}
 
 document.addEventListener("selectionchange", () => {
+  if (asking) return;
   const sel = getSelection();
   const content = document.getElementById("content");
   const raw = sel.toString().replace(/^\s*\n|\s+$/g, "");
@@ -355,14 +371,15 @@ document.addEventListener("selectionchange", () => {
   const range = sel.getRangeAt(0);
   const rect = range.getBoundingClientRect();
   const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
-  selected = { text, raw, isCode: selectionTouchesCode(range, content), excerpt: excerptOf(anchorEl) };
-  drillBtn.style.top = `${rect.bottom + 8}px`;
-  drillBtn.style.left = `${Math.max(8, Math.min(rect.left + rect.width / 2 - 60, innerWidth - 140))}px`;
-  drillBtn.hidden = false;
+  selected = { text, raw, rect, isCode: selectionTouchesCode(range, content), excerpt: excerptOf(anchorEl) };
+  placeMenu(rect, 230);
+  selMenu.hidden = false;
 });
 
-drillBtn.addEventListener("mousedown", (e) => e.preventDefault()); // não perder a seleção ao clicar
-drillBtn.addEventListener("click", () => {
+// Clicar nos botões não pode desfazer a seleção.
+selActions.addEventListener("mousedown", (e) => e.preventDefault());
+
+document.getElementById("sel-drill").addEventListener("click", () => {
   if (!selected) return;
   const { text, raw, isCode, excerpt } = selected;
   getSelection().removeAllRanges();
@@ -370,7 +387,49 @@ drillBtn.addEventListener("click", () => {
   if (text.length >= PASSAGE_MIN || (isCode && raw.includes("\n"))) drillPassage(raw, excerpt, isCode);
   else drill(text, excerpt);
 });
-main.addEventListener("scroll", hideDrill, { passive: true });
+
+document.getElementById("sel-ask").addEventListener("click", () => {
+  if (!selected) return;
+  asking = true;
+  const quote = selected.text.length > 140 ? selected.text.slice(0, 140) + "…" : selected.text;
+  document.getElementById("sel-quote").textContent = `“${quote}”`;
+  selActions.hidden = true;
+  askForm.hidden = false;
+  askInput.value = "";
+  placeMenu(selected.rect, 420);
+  askInput.focus();
+});
+
+document.getElementById("sel-cancel").addEventListener("click", hideDrill);
+askInput.addEventListener("keydown", (e) => { if (e.key === "Escape") hideDrill(); });
+
+askForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const question = askInput.value.trim();
+  if (!question || !selected) return askInput.focus();
+  const { raw, text, isCode, excerpt } = selected;
+  hideDrill();
+  askAbout(question, raw, text, excerpt, isCode);
+});
+
+// Pergunta livre sobre um trecho: vira uma página filha com o trecho citado no topo.
+function askAbout(question, raw, flat, excerpt, isCode) {
+  const parent = node(currentId);
+  if (!parent) return;
+  const passage = raw.slice(0, SELECTION_MAX);
+  const existing = parent.children.map(node).find((c) => c && c.asked && c.passage === passage && norm(c.title) === norm(question));
+  const n = existing || createNode({
+    parentId: parent.id,
+    title: question.slice(0, 300),
+    excerpt: isCode || excerpt === flat ? "" : excerpt,
+    passage,
+    passageIsCode: isCode,
+    asked: true,
+  });
+  go(n.id);
+}
+
+main.addEventListener("scroll", () => { if (!asking) hideDrill(); }, { passive: true });
 
 // ---------- Barra lateral, modelo, exportar/importar ----------
 const modelSel = document.getElementById("model");
