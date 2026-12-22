@@ -15,10 +15,10 @@ function load() {
       for (const n of Object.values(s.nodes)) {
         if (n.status === "loading") Object.assign(n, { status: "error", error: "Geração interrompida. Tente de novo." });
       }
-      return { model: "sonnet", ...s };
+      return { model: "sonnet", web: true, ...s };
     }
   } catch {}
-  return { nodes: {}, roots: [], model: "sonnet" };
+  return { nodes: {}, roots: [], model: "sonnet", web: true };
 }
 
 let saveTimer;
@@ -50,14 +50,14 @@ function createNode({ parentId = null, title, excerpt = "" }) {
 
 async function generate(id) {
   const n = node(id);
-  Object.assign(n, { markdown: "", status: "loading", error: null });
+  Object.assign(n, { markdown: "", status: "loading", error: null, statusText: "" });
   pending.get(id)?.abort();
   const ctrl = new AbortController();
   pending.set(id, ctrl);
   refresh(id);
 
   const trail = ancestors(id).map((a) => a.title);
-  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, model: state.model };
+  const body = { question: n.title, path: n.parentId ? trail : [], excerpt: n.excerpt, model: state.model, web: state.web !== false };
 
   try {
     const res = await fetch("/api/ask", {
@@ -82,10 +82,16 @@ async function generate(id) {
         const data = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] || "{}");
         if (event === "delta") {
           n.markdown += data.text;
+          n.statusText = "";
+          refresh(id);
+        } else if (event === "status") {
+          if (data.reset) n.markdown = "";
+          n.statusText = data.text;
           refresh(id);
         } else if (event === "done") {
           if (data.text) n.markdown = data.text;
           n.status = "done";
+          n.statusText = "";
         } else if (event === "error") {
           throw new Error(data.message);
         }
@@ -180,7 +186,7 @@ function pageHtml(n) {
 
   let body;
   if (n.status === "error" && !n.markdown) body = "";
-  else if (!n.markdown) body = `<div class="thinking"><span></span><span></span><span></span></div>`;
+  else if (!n.markdown) body = `<div class="thinking"><span></span><span></span><span></span>${n.statusText ? `<em>${escapeHtml(n.statusText)}</em>` : ""}</div>`;
   else body = renderMarkdown(n.markdown, { concept: conceptHtml });
 
   const children = n.children.map(node).filter(Boolean);
@@ -343,6 +349,10 @@ main.addEventListener("scroll", hideDrill, { passive: true });
 const modelSel = document.getElementById("model");
 modelSel.value = state.model;
 modelSel.addEventListener("change", () => { state.model = modelSel.value; save(); });
+
+const webBox = document.getElementById("web");
+webBox.checked = state.web !== false;
+webBox.addEventListener("change", () => { state.web = webBox.checked; save(); });
 
 const setSide = (hidden) => {
   document.body.classList.toggle("side-hidden", hidden);

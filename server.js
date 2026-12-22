@@ -46,7 +46,16 @@ Regras de escrita:
 - Responda em português do Brasil, em Markdown (títulos ##, listas, **negrito**, \`código\`, blocos de código quando útil).
 - Seja claro e direto. Comece pela ideia central em 1–2 frases, depois desenvolva com exemplos concretos e analogias.
 - Marque com [[colchetes duplos]] os conceitos técnicos ou pré-requisitos que o leitor talvez não conheça e que mereçam uma página própria. Ex.: "o [[hash criptográfico]] garante...". Marque entre 3 e 10 conceitos, cada um só na primeira vez em que aparece. Não marque palavras comuns nem o próprio tema da página.
-- Não use links externos. Não termine oferecendo ajuda ou fazendo perguntas ao usuário.`;
+- Não termine oferecendo ajuda ou fazendo perguntas ao usuário.`;
+
+const WEB_RULES = `
+Acesso à web:
+- Você pode usar WebSearch e WebFetch. Use quando o assunto depende de fatos atuais, números, versões, datas, notícias ou detalhes que você não tem certeza; para conceitos estáveis, responda direto, sem pesquisar.
+- Não narre a pesquisa ("vou pesquisar..."): entregue só a explicação final.
+- Se usou a web, termine com uma seção "## Fontes" listando os links usados no formato [título](url).`;
+
+const NO_WEB_RULES = `
+- Não use links externos.`;
 
 function buildPrompt({ question, path: trail = [], excerpt = "" }) {
   if (!trail.length) {
@@ -86,6 +95,8 @@ function handleAsk(req, res) {
       return;
     }
     const model = MODELS.has(input.model) ? input.model : "sonnet";
+    const web = input.web !== false;
+    const webTools = "WebSearch,WebFetch";
 
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8",
@@ -98,12 +109,13 @@ function handleAsk(req, res) {
       "--output-format", "stream-json",
       "--verbose",
       "--include-partial-messages",
-      "--tools", "",
+      "--tools", web ? webTools : "",
+      ...(web ? ["--allowedTools", webTools] : []),
       "--strict-mcp-config",
       "--setting-sources", "",
       "--no-session-persistence",
       "--model", model,
-      "--system-prompt", SYSTEM_PROMPT,
+      "--system-prompt", SYSTEM_PROMPT + (web ? WEB_RULES : NO_WEB_RULES),
     ];
     // Sem shell: o texto do usuário vai pelo stdin e não pode virar comando.
     const child = spawn(CLAUDE_BIN, args, { cwd: SANDBOX_DIR, stdio: ["pipe", "pipe", "pipe"] });
@@ -112,6 +124,7 @@ function handleAsk(req, res) {
     let buffer = "";
     let stderr = "";
     let finished = false;
+    let usedTool = false;
     const finish = (event, data) => {
       if (finished) return;
       finished = true;
@@ -132,8 +145,16 @@ function handleAsk(req, res) {
         } catch {
           continue;
         }
-        if (msg.type === "stream_event" && msg.event?.type === "content_block_delta" && msg.event.delta?.type === "text_delta") {
-          sse(res, "delta", { text: msg.event.delta.text });
+        const ev = msg.type === "stream_event" ? msg.event : null;
+        if (ev?.type === "content_block_delta" && ev.delta?.type === "text_delta") {
+          sse(res, "delta", { text: ev.delta.text });
+        } else if (ev?.type === "content_block_start" && ev.content_block?.type === "tool_use") {
+          // Texto escrito antes de uma pesquisa é rascunho: o cliente descarta e mostra o status.
+          usedTool = true;
+          const label = ev.content_block.name === "WebFetch" ? "Lendo uma página na web…" : "Pesquisando na web…";
+          sse(res, "status", { text: label, reset: true });
+        } else if (ev?.type === "content_block_start" && ev.content_block?.type === "text" && usedTool) {
+          sse(res, "status", { text: "", reset: true });
         } else if (msg.type === "result") {
           if (msg.is_error) finish("error", { message: msg.result || "Erro desconhecido do Claude" });
           else finish("done", { text: msg.result });

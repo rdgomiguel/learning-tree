@@ -9,6 +9,7 @@ Estude qualquer assunto **em árvore**. Você pergunta, o Claude explica. Quando
 - **Volta exatamente onde parou:** cada página lembra a posição de leitura. Os botões voltar/avançar do navegador funcionam.
 - **Árvore lateral**, vários estudos salvos, exportar/importar em JSON.
 - Escolha de modelo: Sonnet, Opus ou Haiku.
+- **Acesso à web:** quando o assunto depende de fatos atuais, o Claude pesquisa e lê páginas, e lista as fontes no fim. Dá para desligar na barra lateral.
 
 ## Como funciona (sem API key)
 
@@ -19,7 +20,7 @@ navegador  ──►  server.js (localhost)  ──►  claude -p  ──►  su
 ```
 
 - O servidor só aceita conexões da sua própria máquina (`127.0.0.1`).
-- O Claude roda sem ferramentas, sem MCPs e numa pasta vazia: ele só gera texto.
+- O Claude roda numa pasta vazia, sem MCPs e só com as ferramentas de pesquisa e leitura na web (`WebSearch` e `WebFetch`). Ele não executa comandos nem mexe em arquivos. Com a web desligada, fica sem nenhuma ferramenta.
 - Se o app [Claude](https://claude.ai/download) para Mac estiver instalado, o Learning Tree usa a mesma fonte dele (Anthropic Sans), lida direto do app na sua máquina. As fontes são da Anthropic e não vêm neste repositório. Sem o app, usa a fonte do sistema.
 - Seus estudos ficam salvos no navegador (`localStorage`). Nada vai para nenhum servidor além do próprio Claude.
 
