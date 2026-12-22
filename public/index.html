@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drill Down</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="side-head">
+      <a href="#/" class="brand">🌳 Drill Down</a>
+      <button id="toggle-side" class="icon-btn" title="Recolher árvore" aria-label="Recolher árvore">⟨</button>
+    </div>
+    <nav id="tree" aria-label="Árvore de conceitos"></nav>
+    <div class="side-foot">
+      <label class="model">Modelo
+        <select id="model">
+          <option value="sonnet">Sonnet (equilibrado)</option>
+          <option value="opus">Opus (mais profundo)</option>
+          <option value="haiku">Haiku (mais rápido)</option>
+        </select>
+      </label>
+      <div class="side-actions">
+        <button id="export" class="link-btn">Exportar</button>
+        <label class="link-btn">Importar<input id="import" type="file" accept="application/json" hidden></label>
+      </div>
+    </div>
+  </aside>
+
+  <button id="show-side" class="icon-btn floating" title="Mostrar árvore" aria-label="Mostrar árvore" hidden>☰</button>
+
+  <main id="main">
+    <div id="view"></div>
+  </main>
+
+  <button id="drill-btn" hidden>🔍 Aprofundar</button>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
